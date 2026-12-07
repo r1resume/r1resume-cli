@@ -1,0 +1,5 @@
+DROP TABLE IF EXISTS cover_letters;
+DROP TABLE IF EXISTS resumes;
+DROP TABLE IF EXISTS screenshots;
+DROP TABLE IF EXISTS job_listings;
+DROP TABLE IF EXISTS companies;
