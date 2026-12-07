@@ -4,17 +4,21 @@ on:
   push:
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+*'
+  pull_request:
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.ref }}
 
 jobs:
-  release:
+  package:
     runs-on: macos-15
     timeout-minutes: 45
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -29,13 +33,19 @@ jobs:
           install-only: true
       - run: make lint
       - run: make test
-      - name: Build, notarize, and publish
+      - name: Build release snapshot
+        if: github.event_name != 'push'
         uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
           version: v2.20.5
-          args: release --clean
+          args: release --snapshot --clean
+      - name: Build and notarize tagged release
+        if: github.event_name == 'push'
+        uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          version: v2.20.5
+          args: release --clean --skip=publish
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GORELEASER_CURRENT_TAG: ${{ github.ref_name }}
           POSTHOG_API_KEY: ${{ secrets.POSTHOG_API_KEY }}
           MACOS_SIGN_P12: ${{ secrets.MACOS_SIGN_P12 }}
@@ -43,3 +53,83 @@ jobs:
           MACOS_NOTARY_KEY: ${{ secrets.MACOS_NOTARY_KEY }}
           MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
           MACOS_NOTARY_ISSUER_ID: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        id: upload
+        with:
+          name: release-archives-${{ github.run_attempt }}
+          path: |
+            dist/r1r_*.tar.gz
+            dist/r1r_*.zip
+            dist/checksums.txt
+          if-no-files-found: error
+          compression-level: 0
+
+  smoke:
+    needs: package
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: darwin_arm64
+            runner: macos-15
+          - target: linux_amd64
+            runner: ubuntu-24.04
+          - target: linux_arm64
+            runner: ubuntu-24.04-arm
+          - target: windows_amd64
+            runner: windows-2025
+          - target: windows_arm64
+            runner: windows-11-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          artifact-ids: ${{ needs.package.outputs.artifact-id }}
+          path: release
+      - name: Verify the native archive and smoke-test the CLI
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          EXPECTED_VERSION: ${{ github.event_name == 'push' && github.ref_name || 'dev' }}
+        run: bash .github/scripts/smoke-release.sh "$TARGET" "$EXPECTED_VERSION"
+
+  publish:
+    if: github.event_name == 'push'
+    needs: [package, smoke]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          artifact-ids: ${{ needs.package.outputs.artifact-id }}
+          path: release
+      - name: Publish the verified archives
+        shell: bash
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          SERVER_URL: ${{ github.server_url }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          shopt -s nullglob
+          archives=(r1r_*.tar.gz r1r_*.zip)
+          if [[ "${#archives[@]}" -ne 5 ]]; then
+            echo 'Expected exactly five release archives' >&2
+            exit 1
+          fi
+          sha256sum --strict --check checksums.txt
+
+          flags=()
+          if [[ "${TAG%%+*}" == *-* ]]; then
+            flags+=(--prerelease)
+          fi
+
+          gh release create "$TAG" --verify-tag --title "$TAG" \
+            --notes "[Source at $TAG]($SERVER_URL/$GH_REPO/tree/$TAG)" \
+            "${flags[@]}" "${archives[@]}" checksums.txt
