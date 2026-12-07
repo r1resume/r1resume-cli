@@ -1,0 +1,6 @@
+/bin/
+/dist/
+
+# Machine-local agent setup
+/.agents/
+/.codex/
