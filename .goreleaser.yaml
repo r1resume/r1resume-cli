@@ -8,31 +8,32 @@ builds:
       - CGO_ENABLED=0
     goos:
       - darwin
+      - linux
+      - windows
     goarch:
+      - amd64
       - arm64
+    ignore:
+      - goos: darwin
+        goarch: amd64
     ldflags:
       - '-X {{ .ModulePath }}/cmd/r1r/cmd.version={{ if .IsSnapshot }}dev{{ else }}{{ .Tag }}{{ end }}'
       - '-X {{ .ModulePath }}/internal/analytics.projectKey={{ index .Env "POSTHOG_API_KEY" }}'
     hooks:
       post:
-        - cmd: '{{ if .IsSnapshot }}true{{ else }}bash .github/scripts/sign-macos.sh "{{ .Path }}"{{ end }}'
+        - cmd: '{{ if and (not .IsSnapshot) (eq .Os "darwin") }}bash .github/scripts/sign-macos.sh "{{ .Path }}"{{ else }}true{{ end }}'
           output: true
 
 archives:
   - formats:
       - tar.gz
     name_template: '{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}'
+    format_overrides:
+      - goos: windows
+        formats: [zip]
     files:
       - LICENSE
 
 checksum:
   name_template: checksums.txt
   algorithm: sha256
-
-release:
-  github:
-    owner: r1resume
-    name: r1resume-cli
-  prerelease: auto
-  footer: |
-    [Source at {{ .Tag }}](https://github.com/r1resume/r1resume-cli/tree/{{ .Tag }})

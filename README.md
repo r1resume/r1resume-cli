@@ -21,15 +21,38 @@ brew upgrade --cask r1r
 
 ### Direct download
 
-Download the signed macOS arm64 archive from [GitHub Releases](https://github.com/r1resume/r1resume-cli/releases). Extract it and, from the directory containing the extracted `r1r` binary, run the following. Repeat these steps with the new archive to upgrade a manual installation.
+Download the archive for your operating system and processor from [GitHub Releases](https://github.com/r1resume/r1resume-cli/releases). You can verify its SHA-256 digest against the release's `checksums.txt`. To upgrade, repeat the installation with the new archive.
+
+| Operating system | Processor | Archive suffix |
+| --- | --- | --- |
+| macOS | Apple silicon | `_darwin_arm64.tar.gz` |
+| Linux | x86-64 (`uname -m` prints `x86_64`) | `_linux_amd64.tar.gz` |
+| Linux | ARM64 (`uname -m` prints `aarch64`) | `_linux_arm64.tar.gz` |
+| Windows | x64 (see Settings → System → About → System type) | `_windows_amd64.zip` |
+| Windows | ARM64 (see Settings → System → About → System type) | `_windows_arm64.zip` |
+
+On macOS and Linux, extract the archive and run these commands from the directory containing `r1r`.
 
 ```sh
 mkdir -p "$HOME/.local/bin"
 install -m 755 ./r1r "$HOME/.local/bin/r1r"
 export PATH="$HOME/.local/bin:$PATH"
+r1r doctor
 ```
 
 Add the `export` line to your shell startup file if you want `r1r` available in new terminal sessions.
+
+On Windows, extract the ZIP and run these commands in PowerShell from the directory containing `r1r.exe`.
+
+```powershell
+$bin = Join-Path $env:LOCALAPPDATA 'Programs\r1r'
+New-Item -ItemType Directory -Force $bin | Out-Null
+Copy-Item .\r1r.exe $bin
+$env:Path = "$bin;$env:Path"
+r1r doctor
+```
+
+For future terminals, add the installation directory (`%LOCALAPPDATA%\Programs\r1r`) to your user `Path` in Windows Environment Variables.
 
 ### Build from source
 
