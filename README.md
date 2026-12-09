@@ -2,9 +2,9 @@
 
 Save LinkedIn listings, generate a resume and cover letter for a role, and review the filled application. You decide when to submit.
 
-[![Terminal review prompt with options to cancel, request changes, or submit](docs/media/r1r-review.png)](docs/media/r1r-terminal.mp4)
+Watch a sample application from search to submission using fictional data.
 
-[Watch a sample application from search to submission using fictional data.](docs/media/r1r-terminal.mp4)
+https://github.com/user-attachments/assets/c5276208-bef1-4656-acd9-b0b600b3a5c2
 
 ## Install
 
