@@ -18,25 +18,17 @@ For Linux and Windows, choose an archive and add `r1r` to your PATH. [Installati
 
 ## Find your first job
 
-Install Chrome or Chromium, then run the commands below to save and list up to three matching jobs. If LinkedIn asks you to sign in or verify your account, complete that step in the browser window. You can do this with just the CLI and browser.
+Install Chrome or Chromium, then run the commands below to find and list matching jobs. If LinkedIn asks you to sign in or verify your account, complete that step in the browser window. You can do this with just the CLI and browser.
 
 ```sh
-r1r scrape --keywords "software engineer" --limit 3 --headed
-r1r list jobs --take 3
+r1r scrape --keywords "software engineer"
+r1r list jobs
 ```
 
-Each saved job has an ID. Here’s an example listing with fictional data.
-
-```text
-Analytics Engineer — Alder Metric
-Remote · Not tailored
-ID: 3li0pca
-```
-
-Replace `3li0pca` with an ID from your results to open the saved job description.
+Copy the value after `ID:` from one of your results and substitute it for `JOB_ID` here and in the steps below.
 
 ```sh
-r1r get job 3li0pca
+r1r get job JOB_ID
 ```
 
 ## Tailor your resume and review an application
