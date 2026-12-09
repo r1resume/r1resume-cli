@@ -46,7 +46,15 @@ var scrapeCmd = &cobra.Command{
 			return fmt.Errorf("failed to scrape job listings: %w", err)
 		}
 
-		return listJobListings(cmd.OutOrStdout(), listings)
+		out := cmd.OutOrStdout()
+		if len(listings) > 0 {
+			_, err := fmt.Fprintln(out)
+			if err != nil {
+				return fmt.Errorf("failed to write listing separator: %w", err)
+			}
+		}
+
+		return listJobListings(out, listings)
 	},
 }
 

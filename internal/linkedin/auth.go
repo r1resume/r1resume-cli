@@ -14,7 +14,7 @@ const (
 	inspectAuth = `() => {
 	const onLinkedIn = location.hostname === 'www.linkedin.com'
 	const auth = onLinkedIn && (/^\/(uas\/login|login|checkpoint|signup|authwall)(\/|$)/.test(location.pathname) || !!document.querySelector('input[type="password"]'))
-	const member = onLinkedIn && !!document.querySelector('nav a[href*="/messaging/"]')
+	const member = onLinkedIn && !!document.querySelector('nav a[href*="/messaging/"], header button[aria-label="Messaging"], header button[aria-label^="Messaging,"]')
 	return { auth, signedIn: member && !auth }
 }`
 )

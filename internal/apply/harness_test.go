@@ -140,6 +140,10 @@ func TestAgentConfigPreservesApplicationPersonalData(t *testing.T) {
 }
 
 func TestExecHarness(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	logPath := filepath.Join(home, ".r1r", "logs", "apply-job.log")
 	bin, dir := t.TempDir(), t.TempDir()
 	canonicalDir, err := filepath.EvalSymlinks(dir)
 	if err != nil {
@@ -158,6 +162,7 @@ set -eu
 pwd > cwd.txt
 cat > prompt.txt
 printf '%s\n' "$@" > args.txt
+echo "sandbox diagnostic" >&2
 printf '%s' "$DOCKER_AGENT_TEST_RESULT"
 exit "${DOCKER_AGENT_TEST_EXIT:-0}"
 `
@@ -172,6 +177,20 @@ exit "${DOCKER_AGENT_TEST_EXIT:-0}"
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 	t.Setenv("DOCKER_AGENT_TEST_RESULT", response)
 	t.Setenv("DOCKER_AGENT_TEST_EXIT", "0")
+
+	terminal, err := os.CreateTemp(t.TempDir(), "stderr")
+	if err != nil {
+		t.Fatal(err)
+	}
+	stderr := os.Stderr
+	os.Stderr = terminal
+	t.Cleanup(func() {
+		os.Stderr = stderr
+		err := terminal.Close()
+		if err != nil {
+			t.Error(err)
+		}
+	})
 
 	runner := &Runner{Browser: &browser.Browser{Endpoint: endpoint}, jobID: "job"}
 	result, err := runner.execHarness(context.Background(), linkedDir, "test prompt")
@@ -231,6 +250,20 @@ exit "${DOCKER_AGENT_TEST_EXIT:-0}"
 	_, err = runner.execHarness(context.Background(), dir, "test prompt")
 	if err == nil {
 		t.Fatal("expected Docker Agent failure")
+	}
+	if !strings.Contains(err.Error(), logPath) {
+		t.Fatalf("Docker Agent failure omitted diagnostic log: %v", err)
+	}
+	logData, err := os.ReadFile(logPath)
+	if err != nil || string(logData) != "sandbox diagnostic\nsandbox diagnostic\n" {
+		t.Fatalf("expected stderr from both commands in log, got %q, %v", logData, err)
+	}
+	info, err := terminal.Stat()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Size() != 0 {
+		t.Fatal("Docker Agent diagnostics leaked to terminal stderr")
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())

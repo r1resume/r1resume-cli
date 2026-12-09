@@ -23,6 +23,21 @@ func workspaceDir(jobID string) string {
 	return filepath.Join(os.TempDir(), "r1r", "workspace", jobID)
 }
 
+func openApplyLog(jobID string) (*os.File, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return nil, err
+	}
+
+	dir := filepath.Join(home, ".r1r", "logs")
+	err = os.MkdirAll(dir, 0o700)
+	if err != nil {
+		return nil, err
+	}
+
+	return os.OpenFile(filepath.Join(dir, "apply-"+jobID+".log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+}
+
 func prepareWorkspace(dir, resumeDir string) error {
 	resume, err := os.ReadFile(filepath.Join(resumeDir, "resume.json"))
 	if err != nil {
@@ -99,21 +114,25 @@ func (r *Runner) execHarness(ctx context.Context, dir, prompt string) (*applicat
 	cmd.Stdin = strings.NewReader(prompt)
 	var stdout bytes.Buffer
 	cmd.Stdout = &stdout
-	cmd.Stderr = os.Stderr
+	logFile, err := openApplyLog(r.jobID)
+	if err != nil {
+		return nil, fmt.Errorf("open Docker Agent log: %w", err)
+	}
+	cmd.Stderr = logFile
 	r.lastResult = nil
 
-	err = cmd.Run()
+	err = errors.Join(cmd.Run(), logFile.Close())
 	if err != nil {
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
 
-		return nil, fmt.Errorf("error running Docker Agent: %w", err)
+		return nil, fmt.Errorf("error running Docker Agent (see %s): %w", logFile.Name(), err)
 	}
 
 	result, err := decodeResult(stdout.Bytes())
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w (see %s)", err, logFile.Name())
 	}
 
 	return result, nil

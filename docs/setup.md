@@ -23,6 +23,8 @@ Docker Agent supports `DOCKER_AGENT_DEFAULT_MODEL=provider/model` for non-sandbo
 
 In addition to the browser and Docker Agent, install Docker Sandboxes (`sbx`). Run `sbx login` to authenticate, then `sbx policy ls` to check your network policy. If you have no policy configured, run `sbx policy init balanced`. Use `r1r apply --id JOB_ID` in an interactive terminal so you can answer questions and review the application before submission.
 
+During an application, the terminal shows progress, questions, and review choices. Docker Agent appends its sandbox diagnostics to `~/.r1r/logs/apply-JOB_ID.log` across attempts for the same job. If the agent process fails, the error includes the log path.
+
 ## Diagnose setup problems
 
 Run `r1r doctor` for dependency checks and manual next steps. It checks the full workflow, so use the sections above to identify which checks matter for your command. Use `r1r doctor --verbose` for details and state locations.

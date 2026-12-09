@@ -44,6 +44,7 @@ func TestApplyReviewFromPipe(t *testing.T) {
 	runner := &testApplyRunner{initial: apply.Result{Questions: &question}}
 	var output strings.Builder
 	cmd := &cobra.Command{}
+	cmd.Flags().String("id", "job-123", "Job listing ID")
 	cmd.SetContext(context.Background())
 	cmd.SetIn(strings.NewReader("yes\n change city \nY\n"))
 	cmd.SetOut(&output)
@@ -70,6 +71,9 @@ func TestApplyReviewFromPipe(t *testing.T) {
 			t.Fatalf("missing %q in remaining output %q", part, transcript)
 		}
 		transcript = after
+	}
+	if transcript != "...\nApplication submitted successfully for job job-123.\n" {
+		t.Fatalf("unexpected submission output %q", transcript)
 	}
 }
 

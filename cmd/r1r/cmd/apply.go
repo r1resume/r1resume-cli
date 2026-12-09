@@ -97,7 +97,9 @@ func runApplication(cmd *cobra.Command, runner applyRunner) error {
 			if err != nil {
 				return fmt.Errorf("failed to submit application: %w", err)
 			}
-			return nil
+			jobID := cmd.Flag("id").Value.String()
+			_, err = fmt.Fprintf(cmd.OutOrStdout(), "Application submitted successfully for job %s.\n", jobID)
+			return err
 		case respondToApplication:
 			err := terminal.working("Updating application...", func() error {
 				var err error
