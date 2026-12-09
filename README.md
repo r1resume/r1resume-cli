@@ -2,6 +2,8 @@
 
 Find LinkedIn jobs, tailor your resume and cover letter to each role, and review the filled application. You decide when to submit.
 
+[Watch the terminal demo](docs/media/r1r-terminal.mp4)
+
 ## Install
 
 On an Apple silicon Mac with Homebrew, run:
