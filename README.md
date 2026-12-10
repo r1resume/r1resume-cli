@@ -1,8 +1,8 @@
-# r1r — Find jobs and tailor your resume from the terminal
+# r1r — AI job application CLI
 
-Save LinkedIn listings, generate a resume and cover letter for a role, and review the filled application. You decide when to submit.
+r1r scrapes LinkedIn for jobs matching your search. Choose a listing and let your own AI tailor your resume, draft a cover letter, and fill out the application. You review it and decide whether to submit.
 
-Watch a sample application from search to submission using fictional data.
+Watch a sample application from search to submission.
 
 https://github.com/user-attachments/assets/c5276208-bef1-4656-acd9-b0b600b3a5c2
 
