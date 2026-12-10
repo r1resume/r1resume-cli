@@ -16,38 +16,74 @@ brew install --cask r1resume/tap/r1r
 
 For Linux and Windows, choose an archive and add `r1r` to your PATH. [Installation guide](docs/install.md#direct-download) · [Downloads](https://github.com/r1resume/r1resume-cli/releases)
 
-## Find your first job
+## How it works
 
-Install Chrome or Chromium, then run the commands below to find and list matching jobs. If LinkedIn asks you to sign in or verify your account, complete that step in the browser window. You can do this with just the CLI and browser.
-
-```sh
-r1r scrape --keywords "software engineer"
-r1r list jobs
+```mermaid
+---
+config:
+  flowchart:
+    wrappingWidth: 320
+---
+flowchart TD
+    scrape["`**scrape**
+LinkedIn`"]
+    generate["`**generate**
+R1Resume + Docker Agent`"]
+    tailor["`**tailor**
+R1Resume + Docker Agent`"]
+    apply["`**apply**
+Company website + Docker Agent`"]
+    scrape -->|Saved job| tailor
+    generate -->|Default resume| tailor
+    tailor -->|Tailored PDFs| apply
 ```
 
-Copy the value after `ID:` from one of your results and substitute it for `JOB_ID` here and in the steps below.
+
+## Set up dependencies
+
+After installation, run the dependency checks and follow the reported setup steps.
 
 ```sh
-r1r get job JOB_ID
+r1r doctor
 ```
 
-## Tailor your resume and review an application
+| Prerequisite | What you use it for |
+| --- | --- |
+| Chrome | Search LinkedIn and export your default resume. |
+| Docker Agent | Generate your default resume, tailor it to a role, and fill out applications. |
+| Docker Sandboxes | Run the agent securely on your computer. |
 
-| Workflow | What you get | What you need |
-| --- | --- | --- |
-| Find jobs | Saved listings you can read offline | Chrome or Chromium. [Search setup](docs/setup.md#find-and-inspect-jobs) |
-| Tailor for a role | A resume PDF and a cover letter PDF | A default resume, Docker Agent with a configured model, and a compatible R1Resume deployment. [Resume setup](docs/setup.md#generate-and-tailor-resumes) |
-| Fill an application | A filled form you can review | Docker Agent, Docker Sandboxes, and an interactive terminal. [Application setup](docs/setup.md#fill-and-review-applications) |
+For model configuration and sandbox setup, see the [setup guide](docs/setup.md).
 
-1. Run `r1r generate` and continue to the browser’s export step to save your default resume.
-2. Run `r1r tailor JOB_ID`, then use `r1r get job JOB_ID` to find the two PDFs.
-3. Run `r1r apply --id JOB_ID`. Review the filled form at the prompt, where you can cancel, request changes, or choose to submit.
+## One-time setup
 
-The CLI stores saved listings, settings, resume files, and the browser profile under `~/.r1r/`. Tailoring uses R1Resume and the model configured in Docker Agent. Applying uses Docker Agent in a Docker Sandbox to interact with the application site. [Local files](docs/setup.md#local-files)
+Run this once and complete the export step in the browser to generate your default resume. The CLI uses the saved resume as the starting point for each job.
 
-## Troubleshooting
+```sh
+r1r generate
+```
 
-Run `r1r --help` to explore commands or `r1r doctor` to check dependencies for the whole workflow. [Troubleshooting guide](docs/setup.md#diagnose-setup-problems)
+## Find a job and apply
+
+1. **Find a job.** Follow any LinkedIn sign-in or verification prompts. Choose a saved listing and use its `ID:` value for `JOB_ID` below.
+
+   ```sh
+   r1r scrape --keywords "software engineer"
+   ```
+
+2. **Tailor your resume and cover letter.** Generate both PDFs for the selected job.
+
+   ```sh
+   r1r tailor JOB_ID
+   ```
+
+3. **Fill and review the application.** Use an interactive terminal to review the filled form and choose whether to request changes, cancel, or submit.
+
+   ```sh
+   r1r apply --id JOB_ID
+   ```
+
+The CLI stores saved listings, settings, resume files, and the browser profile under `~/.r1r/`. [Local files](docs/setup.md#local-files)
 
 ## Use with an agent
 
