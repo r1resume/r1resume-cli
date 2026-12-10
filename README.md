@@ -55,7 +55,19 @@ r1r doctor
 
 For model configuration and sandbox setup, see the [setup guide](docs/setup.md).
 
-## One-time setup
+## Use r1r with your agent
+
+Install the r1r skill so your coding agent knows how to find jobs, tailor your resume, and prepare applications for your review.
+
+```sh
+r1r skill setup
+```
+
+Try asking “Find software engineering jobs on LinkedIn and show me the best matches for my resume.” Once you pick a role, ask your agent to prepare the application.
+
+## Use r1r yourself
+
+### One-time setup
 
 Run this once and complete the export step in the browser to generate your default resume. The CLI uses the saved resume as the starting point for each job.
 
@@ -63,7 +75,7 @@ Run this once and complete the export step in the browser to generate your defau
 r1r generate
 ```
 
-## Find a job and apply
+### Find a job and apply
 
 1. **Find a job.** Follow any LinkedIn sign-in or verification prompts. Choose a saved listing and use its `ID:` value for `JOB_ID` below.
 
@@ -84,13 +96,3 @@ r1r generate
    ```
 
 The CLI stores saved listings, settings, resume files, and the browser profile under `~/.r1r/`. [Local files](docs/setup.md#local-files)
-
-## Use with an agent
-
-If your coding agent loads skills from `~/.agents/skills`, install the bundled guide.
-
-```sh
-r1r skill setup
-```
-
-After saving jobs, try asking your agent “Summarize the requirements for my saved software engineer roles.” [Agent skill setup](docs/setup.md#agent-skill)
